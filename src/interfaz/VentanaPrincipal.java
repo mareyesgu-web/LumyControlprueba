@@ -36,7 +36,7 @@ public class VentanaPrincipal extends JFrame {
         panelInicio = new PanelInicio();
         panelInventario = new PanelInventario(clinica);
         panelJaulas = new PanelJaulas(clinica);
-        panelNuevaConsulta = new PanelNuevaConsulta();
+        panelNuevaConsulta = new PanelNuevaConsulta(clinica);
         panelRecibos = new PanelRecibos(clinica);
         panelRegistrarPaciente = new PanelRegistrarPaciente(clinica);
         panelTutores = new PanelTutores(clinica);
