@@ -29,7 +29,7 @@ public class VentanaPrincipal extends JFrame {
         setLocation(80, 40);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        panelCatalogoServicios = new PanelCatalogoServicios();
+        panelCatalogoServicios = new PanelCatalogoServicios(clinica);
         panelCierreDia = new PanelCierreDia(clinica);
         panelGastoInsumos = new PanelGastoInsumos(clinica);
         panelHistoriaClinica = new PanelHistoriaClinica(clinica);
@@ -73,6 +73,8 @@ public class VentanaPrincipal extends JFrame {
             panelJaulas.actualizarMatriz();
         } else if (nombre.equals("Cierre del día")) {
             panelCierreDia.actualizarResumen();
+        } else if (nombre.equals("Catálogo de servicios")) {
+            panelCatalogoServicios.actualizarTabla();
         }
         cartas.show(panelContenido, nombre);
         panelMenu.marcar(nombre);
