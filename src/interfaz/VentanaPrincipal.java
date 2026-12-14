@@ -37,7 +37,7 @@ public class VentanaPrincipal extends JFrame {
         panelInventario = new PanelInventario(clinica);
         panelJaulas = new PanelJaulas(clinica);
         panelNuevaConsulta = new PanelNuevaConsulta();
-        panelRecibos = new PanelRecibos();
+        panelRecibos = new PanelRecibos(clinica);
         panelRegistrarPaciente = new PanelRegistrarPaciente(clinica);
         panelTutores = new PanelTutores(clinica);
 
@@ -75,6 +75,8 @@ public class VentanaPrincipal extends JFrame {
             panelCierreDia.actualizarResumen();
         } else if (nombre.equals("Catálogo de servicios")) {
             panelCatalogoServicios.actualizarTabla();
+        } else if (nombre.equals("Recibos")) {
+            panelRecibos.actualizarLista();
         }
         cartas.show(panelContenido, nombre);
         panelMenu.marcar(nombre);
