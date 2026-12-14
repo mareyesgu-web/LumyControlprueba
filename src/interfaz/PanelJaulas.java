@@ -65,7 +65,12 @@ public class PanelJaulas extends JPanel {
                 matriz.add(celda);
             }
         }
-        centro.add(matriz, BorderLayout.CENTER);
+        JScrollPane scrollMatriz = new JScrollPane(matriz,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollMatriz.setOpaque(false);
+        scrollMatriz.getViewport().setOpaque(false);
+        scrollMatriz.setBorder(null);
+        centro.add(scrollMatriz, BorderLayout.CENTER);
 
         // Barra de acciones
         etiquetaSeleccion = new JLabel("Jaula seleccionada: —");
@@ -76,14 +81,23 @@ public class PanelJaulas extends JPanel {
         botonDarAlta = PanelInicio.boton("Dar de alta");
         botonAdecuar = PanelInicio.boton("Adecuar");
 
-        JPanel detalle = Estilo.tarjeta(new FlowLayout(FlowLayout.LEFT, 12, 8));
-        detalle.add(etiquetaSeleccion);
-        detalle.add(new JLabel("Paciente (microchip o nombre)"));
-        detalle.add(campoPaciente);
-        detalle.add(botonConsultar);
-        detalle.add(botonHospitalizar);
-        detalle.add(botonDarAlta);
-        detalle.add(botonAdecuar);
+        // Fila superior: selección y paciente. Fila inferior: botones de acción.
+        JPanel fila1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        fila1.setOpaque(false);
+        fila1.add(etiquetaSeleccion);
+        fila1.add(new JLabel("Paciente (microchip o nombre)"));
+        fila1.add(campoPaciente);
+
+        JPanel fila2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        fila2.setOpaque(false);
+        fila2.add(botonConsultar);
+        fila2.add(botonHospitalizar);
+        fila2.add(botonDarAlta);
+        fila2.add(botonAdecuar);
+
+        JPanel detalle = Estilo.tarjeta(new GridLayout(2, 1, 0, 10));
+        detalle.add(fila1);
+        detalle.add(fila2);
         centro.add(detalle, BorderLayout.SOUTH);
 
         add(centro, BorderLayout.CENTER);
