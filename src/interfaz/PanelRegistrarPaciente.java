@@ -22,6 +22,7 @@ public class PanelRegistrarPaciente extends JPanel {
     private JTextField campoNombreTutor;
     private JTextField campoTelefono;
     private JTextField campoCorreo;
+    private JTextField campoDireccion;
 
     // Campos de la mascota
     private JTextField campoNombreMascota;
@@ -70,6 +71,7 @@ public class PanelRegistrarPaciente extends JPanel {
         campoNombreTutor = PanelInicio.campo();
         campoTelefono = PanelInicio.campo();
         campoCorreo = PanelInicio.campo();
+        campoDireccion = PanelInicio.campo();
 
         JPanel interior = new JPanel(new GridLayout(0, 2, 10, 12));
         interior.setBackground(Color.WHITE);
@@ -77,6 +79,7 @@ public class PanelRegistrarPaciente extends JPanel {
         agregarFila(interior, "Nombre completo", campoNombreTutor);
         agregarFila(interior, "Teléfono", campoTelefono);
         agregarFila(interior, "Correo", campoCorreo);
+        agregarFila(interior, "Dirección", campoDireccion);
         return PanelInicio.tarjetaFormulario("Datos del propietario", new JScrollPane(interior));
     }
 
@@ -130,7 +133,7 @@ public class PanelRegistrarPaciente extends JPanel {
             if (tutor == null) {
                 tutor = new Tutor(
                         campoNombreTutor.getText().trim(),
-                        "", // dirección: no está en este formulario
+                        campoDireccion.getText().trim(),
                         campoCorreo.getText().trim(),
                         campoTelefono.getText().trim(),
                         documento,
@@ -179,7 +182,7 @@ public class PanelRegistrarPaciente extends JPanel {
 
     private void limpiarCampos() {
         JTextField[] campos = {
-                campoDocumento, campoNombreTutor, campoTelefono, campoCorreo,
+                campoDocumento, campoNombreTutor, campoTelefono, campoCorreo, campoDireccion,
                 campoNombreMascota, campoEspecie, campoRaza, campoSexo, campoColor,
                 campoPeso, campoMicrochip, campoAlimentacion, campoAlergias,
                 campoFechaNacimiento, campoTemperamento, campoEstReproductivo
