@@ -43,7 +43,7 @@ public class VentanaPrincipal extends JFrame {
         panelCierreDia = new PanelCierreDia(clinica, alGuardar);
         panelGastoInsumos = new PanelGastoInsumos(clinica, alGuardar);
         panelHistoriaClinica = new PanelHistoriaClinica(clinica);
-        panelInicio = new PanelInicio();
+        panelInicio = new PanelInicio(clinica);
         panelInventario = new PanelInventario(clinica, alGuardar);
         panelJaulas = new PanelJaulas(clinica, alGuardar);
         panelNuevaConsulta = new PanelNuevaConsulta(clinica, alGuardar);
@@ -75,7 +75,9 @@ public class VentanaPrincipal extends JFrame {
     }
 
     public void mostrar(String nombre) {
-        if (nombre.equals("Inventario")) {
+        if (nombre.equals("Inicio")) {
+            panelInicio.actualizar();
+        } else if (nombre.equals("Inventario")) {
             panelInventario.actualizarTabla();
         } else if (nombre.equals("Gasto de insumos")) {
             panelGastoInsumos.actualizar();
