@@ -25,6 +25,7 @@ public class PanelCatalogoServicios extends JPanel {
     private static final String PREVENTIVO = "Servicio preventivo";
 
     private final Clinica clinica;
+    private final Runnable alGuardar;
 
     private JComboBox<String> comboTipo;
     private JTextField campoDescripcion;
@@ -55,8 +56,9 @@ public class PanelCatalogoServicios extends JPanel {
     private JTextField preMedicamento;
     private JTextField preDosis;
 
-    public PanelCatalogoServicios(Clinica clinica) {
+    public PanelCatalogoServicios(Clinica clinica, Runnable alGuardar) {
         this.clinica = clinica;
+        this.alGuardar = alGuardar;
         setLayout(new BorderLayout(0, 16));
         setBackground(Estilo.FONDO);
         setBorder(new EmptyBorder(24, 28, 24, 28));
@@ -238,6 +240,7 @@ public class PanelCatalogoServicios extends JPanel {
             }
 
             clinica.registrarServicio(servicio);
+            alGuardar.run();
             actualizarTabla();
             limpiarCampos();
             JOptionPane.showMessageDialog(this,

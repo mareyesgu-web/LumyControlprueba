@@ -16,6 +16,7 @@ import excepciones.ClinicaException;
  */
 public class PanelRegistrarPaciente extends JPanel {
     private final Clinica clinica;
+    private final Runnable alGuardar;
 
     // Campos del tutor
     private JTextField campoDocumento;
@@ -41,8 +42,9 @@ public class PanelRegistrarPaciente extends JPanel {
     private JButton botonRegistrar;
     private JButton botonCancelar;
 
-    public PanelRegistrarPaciente(Clinica clinica) {
+    public PanelRegistrarPaciente(Clinica clinica, Runnable alGuardar) {
         this.clinica = clinica;
+        this.alGuardar = alGuardar;
         setLayout(new BorderLayout(0, 16));
         setBackground(Estilo.FONDO);
         setBorder(new EmptyBorder(24, 28, 24, 28));
@@ -164,6 +166,7 @@ public class PanelRegistrarPaciente extends JPanel {
             }
 
             clinica.registrarMascota(mascota);
+            alGuardar.run();
 
             JOptionPane.showMessageDialog(this,
                     "Paciente registrado:\n" + mascota.ficha(),

@@ -15,6 +15,7 @@ import java.util.ArrayList;
 //Pantalla Gasto de insumos: formulario, insumos disponibles, gastos del día y alertas
 public class PanelGastoInsumos extends JPanel implements ActionListener {
     private Clinica clinica;
+    private final Runnable alGuardar;
     private JTextField jTextFieldCodigo;
     private JTextField jTextFieldCantidad;
     private JTextField jTextFieldFecha;
@@ -23,8 +24,9 @@ public class PanelGastoInsumos extends JPanel implements ActionListener {
     private JTextArea jTextAreaGastos;
     private JTextArea jTextAreaStockBajo;
 
-    public PanelGastoInsumos(Clinica clinica) {
+    public PanelGastoInsumos(Clinica clinica, Runnable alGuardar) {
         this.clinica = clinica;
+        this.alGuardar = alGuardar;
         initComponents();
         actualizar();
     }
@@ -137,6 +139,7 @@ public class PanelGastoInsumos extends JPanel implements ActionListener {
         try {
             cantidad = Integer.parseInt(jTextFieldCantidad.getText().trim());
             clinica.registrarGastoInsumo(jTextFieldCodigo.getText().trim(), cantidad);
+            alGuardar.run();
             jTextFieldCodigo.setText("");
             jTextFieldCantidad.setText("1");
             actualizar();

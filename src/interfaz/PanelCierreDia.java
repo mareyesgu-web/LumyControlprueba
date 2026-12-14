@@ -14,13 +14,15 @@ import servicio.Clinica;
  */
 public class PanelCierreDia extends JPanel {
     private final Clinica clinica;
+    private final Runnable alGuardar;
 
     private JTextArea areaResumen;
     private JButton botonActualizar;
     private JButton botonCerrarJornada;
 
-    public PanelCierreDia(Clinica clinica) {
+    public PanelCierreDia(Clinica clinica, Runnable alGuardar) {
         this.clinica = clinica;
+        this.alGuardar = alGuardar;
         setLayout(new BorderLayout(0, 16));
         setBackground(Estilo.FONDO);
         setBorder(new EmptyBorder(24, 28, 24, 28));
@@ -66,6 +68,7 @@ public class PanelCierreDia extends JPanel {
             return;
         }
         clinica.iniciarNuevoDia();
+        alGuardar.run();
         actualizarResumen();
         JOptionPane.showMessageDialog(this,
                 "Nuevo día iniciado.",

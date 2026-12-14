@@ -18,6 +18,7 @@ import excepciones.ClinicaException;
  */
 public class PanelJaulas extends JPanel {
     private final Clinica clinica;
+    private final Runnable alGuardar;
 
     private JPanel matriz;
     private JButton[][] celdas;
@@ -31,8 +32,9 @@ public class PanelJaulas extends JPanel {
     private JButton botonDarAlta;
     private JButton botonAdecuar;
 
-    public PanelJaulas(Clinica clinica) {
+    public PanelJaulas(Clinica clinica, Runnable alGuardar) {
         this.clinica = clinica;
+        this.alGuardar = alGuardar;
         setLayout(new BorderLayout(0, 16));
         setBackground(Estilo.FONDO);
         setBorder(new EmptyBorder(24, 28, 24, 28));
@@ -190,6 +192,7 @@ public class PanelJaulas extends JPanel {
         }
         try {
             String msg = clinica.hospitalizarPaciente(paciente, filaSeleccionada, columnaSeleccionada);
+            alGuardar.run();
             actualizarMatriz();
             JOptionPane.showMessageDialog(this, msg, "Hospitalización", JOptionPane.INFORMATION_MESSAGE);
         } catch (ClinicaException ex) {
@@ -214,6 +217,7 @@ public class PanelJaulas extends JPanel {
         }
         try {
             String msg = clinica.darAltaPaciente(paciente);
+            alGuardar.run();
             actualizarMatriz();
             JOptionPane.showMessageDialog(this, msg, "Alta", JOptionPane.INFORMATION_MESSAGE);
         } catch (ClinicaException ex) {
@@ -225,6 +229,7 @@ public class PanelJaulas extends JPanel {
         if (!haySeleccion()) return;
         try {
             String msg = clinica.adecuarJaula(filaSeleccionada, columnaSeleccionada);
+            alGuardar.run();
             actualizarMatriz();
             JOptionPane.showMessageDialog(this, msg, "Adecuar", JOptionPane.INFORMATION_MESSAGE);
         } catch (ClinicaException ex) {

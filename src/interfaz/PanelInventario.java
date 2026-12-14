@@ -12,6 +12,7 @@ import java.util.ArrayList;
 // Pantalla Inventario: búsqueda, filtro por tipo y tabla de productos.
 public class PanelInventario extends JPanel {
     private Clinica clinica;
+    private final Runnable alGuardar;
     private JTextField jTextFieldBuscar;
     private JButton jButtonBuscar;
     private JButton jButtonAgregar;
@@ -20,8 +21,9 @@ public class PanelInventario extends JPanel {
     private JRadioButton jRadioInsumo;
     private JScrollPane jScrollPane;
 
-    public PanelInventario(Clinica clinica) {
+    public PanelInventario(Clinica clinica, Runnable alGuardar) {
         this.clinica = clinica; // se guarda una referencia a la clínica que ya existe
+        this.alGuardar = alGuardar;
         initComponents();
         actualizarTabla();
     }
@@ -75,6 +77,7 @@ private void agregarProducto() {
         int minimo = Integer.parseInt(jTextFieldMinimo.getText().trim());
         Producto.Tipo tipo = jRadioNuevoVenta.isSelected() ? Producto.Tipo.VENTA : Producto.Tipo.INSUMO;
         clinica.registrarProducto(new Producto(codigo, nombre, tipo, precio, costo, cantidad, minimo));
+        alGuardar.run();
         actualizarTabla();
     } catch (NumberFormatException ex) {
         JOptionPane.showMessageDialog(this, "Revisa los campos numéricos.", "Dato inválido", JOptionPane.ERROR_MESSAGE);

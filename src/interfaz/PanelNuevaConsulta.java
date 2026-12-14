@@ -34,6 +34,7 @@ public class PanelNuevaConsulta extends JPanel {
     private static final String SIN_ALTERACIONES = "Sin alteraciones";
 
     private final Clinica clinica;
+    private final Runnable alGuardar;
 
     private JTextField campoBuscar;
     private JButton botonBuscar;
@@ -84,8 +85,9 @@ public class PanelNuevaConsulta extends JPanel {
             "Sistema neurológico", "Piel y pelaje", "Sistema reproductivo", "Sistema urinario"
     };
 
-    public PanelNuevaConsulta(Clinica clinica) {
+    public PanelNuevaConsulta(Clinica clinica, Runnable alGuardar) {
         this.clinica = clinica;
+        this.alGuardar = alGuardar;
         setLayout(new BorderLayout(0, 14));
         setBackground(Estilo.FONDO);
         setBorder(new EmptyBorder(24, 28, 24, 28));
@@ -352,6 +354,7 @@ public class PanelNuevaConsulta extends JPanel {
             HistoriaClinica historia = clinica.getHistoria(mascotaActual);
             historia.agregarConsulta(consulta);
             mascotaActual.setPeso(examen.getPeso());
+            alGuardar.run();
 
             consultaActiva = consulta;
             reciboActivo = null;
@@ -418,6 +421,7 @@ public class PanelNuevaConsulta extends JPanel {
                 autorizado = (r == JOptionPane.YES_OPTION);
             }
             consultaActiva.agregarServicio(servicio, autorizado);
+            alGuardar.run();
             mostrarResumenEnCurso();
         } catch (ClinicaException ex) {
             mostrarError(ex, "No se pudo agregar el servicio");
@@ -435,6 +439,7 @@ public class PanelNuevaConsulta extends JPanel {
         reciboActivo = consultaActiva.generarRecibo(
                 clinica.siguienteNumeroRecibo(), mascotaActual.getTutor(), mascotaActual);
         clinica.registrarRecibo(reciboActivo);
+        alGuardar.run();
         actualizarEstadoBotones();
         mostrarResumenEnCurso();
         JOptionPane.showMessageDialog(this,
@@ -481,6 +486,7 @@ public class PanelNuevaConsulta extends JPanel {
             int cantidad = Integer.parseInt(texto.trim());
             producto.reducirCantidad(cantidad); // el modelo valida el stock
             reciboActivo.agregarLineaProducto(new modelo.LineaProducto(producto, cantidad));
+            alGuardar.run();
             mostrarResumenEnCurso();
             if (producto.verificarStockBajo()) {
                 JOptionPane.showMessageDialog(this,
@@ -505,6 +511,7 @@ public class PanelNuevaConsulta extends JPanel {
         }
         try {
             reciboActivo.pagar();
+            alGuardar.run();
             mostrarResumenEnCurso();
             actualizarEstadoBotones();
             JOptionPane.showMessageDialog(this,

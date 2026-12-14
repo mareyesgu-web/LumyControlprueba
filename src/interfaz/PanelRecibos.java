@@ -18,6 +18,7 @@ import excepciones.ClinicaException;
  */
 public class PanelRecibos extends JPanel {
     private final Clinica clinica;
+    private final Runnable alGuardar;
 
     private JComboBox<String> comboEstado;
     private JTextField campoBuscar;
@@ -29,8 +30,9 @@ public class PanelRecibos extends JPanel {
     private ArrayList<Recibo> visibles = new ArrayList<>();
     private Recibo reciboSeleccionado;
 
-    public PanelRecibos(Clinica clinica) {
+    public PanelRecibos(Clinica clinica, Runnable alGuardar) {
         this.clinica = clinica;
+        this.alGuardar = alGuardar;
         setLayout(new BorderLayout(0, 16));
         setBackground(Estilo.FONDO);
         setBorder(new EmptyBorder(24, 28, 24, 28));
@@ -157,6 +159,7 @@ public class PanelRecibos extends JPanel {
         try {
             reciboSeleccionado.pagar();
             Recibo pagado = reciboSeleccionado;
+            alGuardar.run();
             actualizarLista();
             mostrarDetalle(pagado);
             JOptionPane.showMessageDialog(this,
