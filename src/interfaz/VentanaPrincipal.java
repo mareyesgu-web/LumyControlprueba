@@ -71,7 +71,7 @@ public class VentanaPrincipal extends JFrame {
         add(panelMenu, BorderLayout.WEST);
         add(panelContenido, BorderLayout.CENTER);
 
-        mostrar("Inventario");
+        mostrar("Inicio");
     }
 
     public void mostrar(String nombre) {
