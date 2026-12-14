@@ -16,12 +16,18 @@ import servicio.Clinica;
 import excepciones.ClinicaException;
 
 /**
- * Nueva consulta — Fase 1: anamnesis, examen clínico, diagnóstico y tratamiento.
- * La interfaz recoge los datos, crea los objetos de modelo y delega el registro
- * en {@link Clinica}. Las validaciones (fechas, temperatura, peso, frecuencias)
- * viven en los constructores del modelo; las alertas las decide el modelo.
- * Los servicios, productos y la generación/pago del recibo se añadirán en una
- * fase posterior.
+ * Nueva consulta — anamnesis, examen clínico, diagnóstico, servicios, productos
+ * y recibo.
+ * La interfaz recoge los datos, crea los objetos de modelo y delega en
+ * {@link Clinica} y en el modelo. Las validaciones (fechas, temperatura, peso,
+ * frecuencias, stock, consentimiento) y los cálculos del recibo viven en el
+ * modelo y el servicio; el panel solo recoge datos y muestra resultados.
+ *
+ * Flujo (mismo orden que el de consola):
+ *  1. Guardar la consulta (anamnesis + examen + diagnóstico).
+ *  2. Agregar servicios del catálogo a la consulta (con consentimiento si aplica).
+ *  3. Generar el recibo a partir de la consulta.
+ *  4. Vender productos (descuentan inventario) y registrar el pago.
  */
 public class PanelNuevaConsulta extends JPanel {
     private static final DateTimeFormatter FORMATO = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -63,6 +69,15 @@ public class PanelNuevaConsulta extends JPanel {
 
     private JButton botonGuardar;
 
+    // Fase 2: servicios, productos y recibo sobre la consulta/recibo activos
+    private ConsultaGeneral consultaActiva;
+    private modelo.Recibo reciboActivo;
+    private JButton botonAgregarServicio;
+    private JButton botonGenerarRecibo;
+    private JButton botonVenderProducto;
+    private JButton botonPagar;
+    private JTextArea areaReciboEnCurso;
+
     private static final String[] NOMBRES_SISTEMAS = {
             "Órganos de los sentidos", "Ganglios linfáticos", "Sistema respiratorio",
             "Sistema cardiovascular", "Sistema musculoesquelético", "Sistema digestivo",
@@ -98,21 +113,64 @@ public class PanelNuevaConsulta extends JPanel {
         columnas.add(construirColumnaExamen());
         centro.add(new JScrollPane(columnas), BorderLayout.CENTER);
 
-        JPanel pie = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        pie.setOpaque(false);
-        JButton futuro = PanelInicio.boton("Agregar servicio o producto");
-        futuro.setEnabled(false);
-        futuro.setToolTipText("Disponible en la siguiente fase");
-        botonGuardar = PanelInicio.boton("Guardar consulta");
-        pie.add(futuro);
-        pie.add(botonGuardar);
-        centro.add(pie, BorderLayout.SOUTH);
+        centro.add(construirPieYRecibo(), BorderLayout.SOUTH);
 
         add(centro, BorderLayout.CENTER);
 
         botonBuscar.addActionListener(e -> buscarPaciente());
         campoBuscar.addActionListener(e -> buscarPaciente());
         botonGuardar.addActionListener(e -> guardarConsulta());
+        botonAgregarServicio.addActionListener(e -> agregarServicio());
+        botonGenerarRecibo.addActionListener(e -> generarRecibo());
+        botonVenderProducto.addActionListener(e -> venderProducto());
+        botonPagar.addActionListener(e -> pagarRecibo());
+
+        actualizarEstadoBotones();
+    }
+
+    private JPanel construirPieYRecibo() {
+        botonGuardar = PanelInicio.boton("Guardar consulta");
+        botonAgregarServicio = PanelInicio.boton("Agregar servicio");
+        botonGenerarRecibo = PanelInicio.boton("Generar recibo");
+        botonVenderProducto = PanelInicio.boton("Vender producto");
+        botonPagar = PanelInicio.boton("Registrar pago");
+
+        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+        acciones.setOpaque(false);
+        acciones.add(botonGuardar);
+        acciones.add(botonAgregarServicio);
+        acciones.add(botonGenerarRecibo);
+        acciones.add(botonVenderProducto);
+        acciones.add(botonPagar);
+
+        areaReciboEnCurso = PanelInicio.area("");
+        areaReciboEnCurso.setFont(new Font("Monospaced", Font.PLAIN, 13));
+        JPanel recibo = Estilo.tarjeta(new BorderLayout(0, 8));
+        recibo.add(Estilo.subtitulo("Consulta / recibo en curso"), BorderLayout.NORTH);
+        JScrollPane sc = new JScrollPane(areaReciboEnCurso);
+        sc.setPreferredSize(new Dimension(0, 130));
+        recibo.add(sc, BorderLayout.CENTER);
+
+        JPanel pie = new JPanel(new BorderLayout(0, 8));
+        pie.setOpaque(false);
+        pie.add(acciones, BorderLayout.NORTH);
+        pie.add(recibo, BorderLayout.CENTER);
+        return pie;
+    }
+
+    /** Habilita cada acción según la etapa del flujo en que está la consulta. */
+    private void actualizarEstadoBotones() {
+        boolean hayConsulta = consultaActiva != null;
+        boolean hayRecibo = reciboActivo != null;
+        boolean pagado = hayRecibo && reciboActivo.getPagado();
+        botonGuardar.setEnabled(!hayConsulta);
+        botonAgregarServicio.setEnabled(hayConsulta && !hayRecibo);
+        botonGenerarRecibo.setEnabled(hayConsulta && !hayRecibo);
+        botonVenderProducto.setEnabled(hayRecibo && !pagado);
+        botonPagar.setEnabled(hayRecibo && !pagado);
+        // Mientras haya una consulta en curso no se cambia de paciente.
+        botonBuscar.setEnabled(!hayConsulta);
+        campoBuscar.setEnabled(!hayConsulta);
     }
 
     private JPanel construirColumnaDatos() {
@@ -295,11 +353,16 @@ public class PanelNuevaConsulta extends JPanel {
             historia.agregarConsulta(consulta);
             mascotaActual.setPeso(examen.getPeso());
 
+            consultaActiva = consulta;
+            reciboActivo = null;
+            actualizarEstadoBotones();
+            mostrarResumenEnCurso();
+
             JOptionPane.showMessageDialog(this,
                     "Consulta " + numero + " registrada para " + mascotaActual.getNombre() + "."
-                            + construirAvisos(consulta, anamnesis),
+                            + construirAvisos(consulta, anamnesis)
+                            + "\n\nAhora puedes agregar servicios y generar el recibo.",
                     "Consulta guardada", JOptionPane.INFORMATION_MESSAGE);
-            limpiarConsulta();
         } catch (java.time.format.DateTimeParseException ex) {
             JOptionPane.showMessageDialog(this,
                     "La fecha y hora deben tener el formato aaaa-mm-dd HH:mm.",
@@ -313,6 +376,170 @@ public class PanelNuevaConsulta extends JPanel {
                     ex.getMessage(),
                     "No se pudo registrar la consulta", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    /**
+     * Listener: elige un servicio del catálogo, lo copia (como el flujo de
+     * consola) y lo agrega a la consulta. El consentimiento y su exigencia los
+     * decide el modelo; aquí solo se pregunta y se pasa la autorización.
+     */
+    private void agregarServicio() {
+        if (consultaActiva == null) {
+            return;
+        }
+        ArrayList<modelo.Servicio> catalogo = clinica.getServiciosDisponibles();
+        if (catalogo.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "No hay servicios en el catálogo. Regístralos en \"Catálogo de servicios\".",
+                    "Catálogo vacío", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        String[] etiquetas = new String[catalogo.size()];
+        for (int i = 0; i < catalogo.size(); i++) {
+            modelo.Servicio s = catalogo.get(i);
+            etiquetas[i] = s.getTipoProcedimiento() + " — $" + s.calcularCostoServiciosTotal();
+        }
+        String elegido = (String) JOptionPane.showInputDialog(this,
+                "Elige un servicio para agregar a la consulta:", "Agregar servicio",
+                JOptionPane.QUESTION_MESSAGE, null, etiquetas, etiquetas[0]);
+        if (elegido == null) {
+            return;
+        }
+        modelo.Servicio base = catalogo.get(java.util.Arrays.asList(etiquetas).indexOf(elegido));
+
+        try {
+            modelo.Servicio servicio = base.copiar(campoVeterinario.getText().trim());
+            boolean autorizado = true;
+            if (servicio.requiereConsentimiento()) {
+                int r = JOptionPane.showConfirmDialog(this,
+                        "Este servicio requiere consentimiento del tutor.\n¿El tutor lo autoriza?",
+                        "Consentimiento", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+                autorizado = (r == JOptionPane.YES_OPTION);
+            }
+            consultaActiva.agregarServicio(servicio, autorizado);
+            mostrarResumenEnCurso();
+        } catch (ClinicaException ex) {
+            mostrarError(ex, "No se pudo agregar el servicio");
+        }
+    }
+
+    /**
+     * Listener: genera el recibo de la consulta activa mediante el modelo y lo
+     * registra en la clínica. Los totales los calcula el recibo.
+     */
+    private void generarRecibo() {
+        if (consultaActiva == null || reciboActivo != null) {
+            return;
+        }
+        reciboActivo = consultaActiva.generarRecibo(
+                clinica.siguienteNumeroRecibo(), mascotaActual.getTutor(), mascotaActual);
+        clinica.registrarRecibo(reciboActivo);
+        actualizarEstadoBotones();
+        mostrarResumenEnCurso();
+        JOptionPane.showMessageDialog(this,
+                "Recibo " + reciboActivo.getNumeroRecibo() + " generado.\n"
+                        + "Ahora puedes vender productos o registrar el pago.",
+                "Recibo generado", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    /**
+     * Listener: elige un producto de venta y una cantidad; descuenta el
+     * inventario y lo agrega al recibo. El control de stock lo hace el modelo.
+     */
+    private void venderProducto() {
+        if (reciboActivo == null) {
+            return;
+        }
+        ArrayList<modelo.Producto> ventas = clinica.buscarProductosParcial("", modelo.Producto.Tipo.VENTA);
+        if (ventas.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "No hay productos de venta en el inventario.",
+                    "Sin productos", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        String[] etiquetas = new String[ventas.size()];
+        for (int i = 0; i < ventas.size(); i++) {
+            modelo.Producto p = ventas.get(i);
+            etiquetas[i] = "[" + p.getCodigo() + "] " + p.getNombre()
+                    + " — $" + p.getPrecioVenta() + " (stock: " + p.getCantidad() + ")";
+        }
+        String elegido = (String) JOptionPane.showInputDialog(this,
+                "Elige un producto para vender:", "Vender producto",
+                JOptionPane.QUESTION_MESSAGE, null, etiquetas, etiquetas[0]);
+        if (elegido == null) {
+            return;
+        }
+        modelo.Producto producto = ventas.get(java.util.Arrays.asList(etiquetas).indexOf(elegido));
+
+        String texto = JOptionPane.showInputDialog(this, "Cantidad de " + producto.getNombre() + ":", "1");
+        if (texto == null) {
+            return;
+        }
+        try {
+            int cantidad = Integer.parseInt(texto.trim());
+            producto.reducirCantidad(cantidad); // el modelo valida el stock
+            reciboActivo.agregarLineaProducto(new modelo.LineaProducto(producto, cantidad));
+            mostrarResumenEnCurso();
+            if (producto.verificarStockBajo()) {
+                JOptionPane.showMessageDialog(this,
+                        "⚠ Stock bajo de " + producto.getNombre() + " (" + producto.getCantidad() + " restantes).",
+                        "Aviso de inventario", JOptionPane.WARNING_MESSAGE);
+            }
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "La cantidad debe ser un número entero.",
+                    "Dato inválido", JOptionPane.ERROR_MESSAGE);
+        } catch (ClinicaException ex) {
+            mostrarError(ex, "No se pudo vender el producto");
+        }
+    }
+
+    /**
+     * Listener: delega el pago en el recibo. El cálculo de totales y puntos lo
+     * hace el modelo; aquí solo se muestra el resultado y se reinicia el flujo.
+     */
+    private void pagarRecibo() {
+        if (reciboActivo == null) {
+            return;
+        }
+        try {
+            reciboActivo.pagar();
+            mostrarResumenEnCurso();
+            actualizarEstadoBotones();
+            JOptionPane.showMessageDialog(this,
+                    "Recibo " + reciboActivo.getNumeroRecibo() + " pagado.\n"
+                            + "Puntos de fidelidad del tutor: " + reciboActivo.getTutor().getPuntosFidelidad(),
+                    "Pago registrado", JOptionPane.INFORMATION_MESSAGE);
+            limpiarConsulta();
+        } catch (ClinicaException ex) {
+            mostrarError(ex, "No se pudo registrar el pago");
+        }
+    }
+
+    /** Muestra el estado actual de la consulta/recibo usando el texto del modelo. */
+    private void mostrarResumenEnCurso() {
+        if (reciboActivo != null) {
+            areaReciboEnCurso.setText(reciboActivo.imprimirRecibo());
+        } else if (consultaActiva != null) {
+            StringBuilder sb = new StringBuilder(consultaActiva.resumen());
+            sb.append("\n\nServicios:");
+            if (consultaActiva.getServicios().isEmpty()) {
+                sb.append(" (ninguno)");
+            }
+            for (modelo.Servicio s : consultaActiva.getServicios()) {
+                sb.append("\n  - ").append(s.getTipoProcedimiento())
+                        .append(": $").append(s.calcularCostoServiciosTotal());
+            }
+            areaReciboEnCurso.setText(sb.toString());
+        } else {
+            areaReciboEnCurso.setText("");
+        }
+        areaReciboEnCurso.setCaretPosition(0);
+    }
+
+    private void mostrarError(ClinicaException ex, String titulo) {
+        JOptionPane.showMessageDialog(this, ex.getMessage(), titulo, JOptionPane.ERROR_MESSAGE);
     }
 
     /** Las condiciones de alerta las evalúa el modelo; aquí solo se listan. */
@@ -339,6 +566,12 @@ public class PanelNuevaConsulta extends JPanel {
 
     private void limpiarConsulta() {
         mascotaActual = null;
+        consultaActiva = null;
+        reciboActivo = null;
+        if (areaReciboEnCurso != null) {
+            areaReciboEnCurso.setText("");
+        }
+        actualizarEstadoBotones();
         etiquetaPaciente.setText("Paciente: (ninguno seleccionado)");
         campoBuscar.setText("");
         campoFechaHora.setText(LocalDateTime.now().format(FORMATO));
